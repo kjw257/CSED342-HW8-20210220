@@ -12,15 +12,16 @@ Implement a small GPT language model based on a decoder-only Transformer. Proble
 
 ## Results
 
-Complete this table after training the baseline model (Problem 2). Include the same table in your report.
+Measured baseline results (Problem 2); the same table is included in the report.
 
 | Model | Validation PPL ↓ | Test PPL ↓ | Parameters |
 | :--- | ---: | ---: | ---: |
-| Baseline (Problem 2) | [TODO] | [TODO] | [TODO] |
+| Baseline (Problem 2) | 8.1587 | 8.0291 | 4,902,400 |
 
-**Report:** [Final report PDF](report/final_report.pdf) (create the `report/` directory yourself).
+**Report:** [Final report PDF](report/final_report.pdf).
 
-**Best checkpoint:** [best.pt](runs/baseline/best.pt)
+**Baseline checkpoint:** [best.pt](runs/baseline/best.pt)  
+**Best refined checkpoint (Exp 16):** [best.pt](runs/exp16_final/best.pt) — validation PPL 5.0080.
 
 ### PPL (Perplexity)
 
@@ -50,7 +51,7 @@ Problem 3 is optional and assessed qualitatively for up to 20 additional points,
 
 ## 1. Setup
 
-Open the [course repository](https://github.com/CSED342-Postech/HW8), click **Use this template**, and create your own public repository named `CSED342-HW8-STUDENT_ID`. Replace `STUDENT_ID` with your student ID and `YOUR_USERNAME` with your GitHub username in the following commands:
+This repository was created from the [course template](https://github.com/CSED342-Postech/HW8). To reproduce the results, clone this submission:
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/CSED342-HW8-STUDENT_ID.git
@@ -131,14 +132,57 @@ python evaluate.py --module model_refined --checkpoint runs/refinement/best.pt -
 
 Keep the optional model within 5M parameters and use the same dataset and evaluation procedure, including the fixed BPE tokenizer with vocabulary size 512 and context length 128. If you attempt Problem 3, briefly explain each method you tried, why you chose it, and what the results show. Compare measured validation PPL and parameter counts with the baseline model (Problem 2), and cite any resources used. Optional results do not replace the required result table.
 
-| Method / change (optional) | Validation PPL ↓ | Parameters |
-| :--- | ---: | ---: |
-| Baseline (Problem 2) | [TODO] | [TODO] |
-| Your experiment | [TODO] | [TODO] |
-
-Add rows as needed if you attempt this problem; otherwise, you may omit this table. Make a separate, meaningful commit for each improvement or experiment, and push your changes to GitHub as you work.
-
 **Evaluation:** Up to 20 additional points will be awarded based on a qualitative assessment of your work, considering the improvement in validation PPL, the variety and depth of the methods attempted, the quality of implementation, and the explanation and analysis of results. A lower PPL alone does not guarantee full credit. Meaningful attempts that do not improve PPL will also be considered.
+
+| Run | Method / change | Peak LR | Dropout | Norm | Position | MLP | Heads | Validation PPL ↓ | Parameters |
+| :--- | :--- | ---: | ---: | :--- | :--- | :--- | ---: | ---: | ---: |
+| Baseline | Baseline | 0.0003 | 0.1 | Post | Learned | GELU | 8 | 8.1587 | 4,902,400 |
+| 1 | Higher LR | 0.001 | 0.1 | Post | Learned | GELU | 8 | 184.0357 | 4,902,400 |
+| 2 | No dropout | 0.0003 | 0 | Post | Learned | GELU | 8 | 7.5180 | 4,902,400 |
+| 3 | Pre-Norm | 0.0003 | 0.1 | Pre | Learned | GELU | 8 | 6.8717 | 4,902,912 |
+| 4 | Pre-Norm + no dropout | 0.0003 | 0 | Pre | Learned | GELU | 8 | 6.1280 | 4,902,912 |
+| 5 | Combined, low LR | 0.00015 | 0 | Pre | Learned | GELU | 8 | 7.0995 | 4,902,912 |
+| 6 | Combined, mid LR | 0.0005 | 0 | Pre | Learned | GELU | 8 | 5.6090 | 4,902,912 |
+| 7 | Combined, higher LR | 0.0007 | 0 | Pre | Learned | GELU | 8 | 5.4005 | 4,902,912 |
+| 8 | Combined, LR 0.001 | 0.001 | 0 | Pre | Learned | GELU | 8 | 5.2878 | 4,902,912 |
+| 9 | Combined, LR 0.0015 | 0.0015 | 0 | Pre | Learned | GELU | 8 | 5.1495 | 4,902,912 |
+| 10 | Combined, LR 0.002 | 0.002 | 0 | Pre | Learned | GELU | 8 | 5.1244 | 4,902,912 |
+| 11 | Pre-Norm, LR 0.001 | 0.001 | 0.1 | Pre | Learned | GELU | 8 | 5.6231 | 4,902,912 |
+| 12 | RoPE | 0.002 | 0 | Pre | RoPE | GELU | 8 | 5.0207 | 4,870,144 |
+| 13 | SwiGLU | 0.002 | 0 | Pre | Learned | SwiGLU | 8 | 5.0918 | 4,901,880 |
+| 14 | 4 heads | 0.002 | 0 | Pre | Learned | GELU | 4 | 5.2043 | 4,902,912 |
+| 15 | 16 heads | 0.002 | 0 | Pre | Learned | GELU | 16 | 5.1762 | 4,902,912 |
+| 16 | All selected changes | 0.002 | 0 | Pre | RoPE | SwiGLU | 8 | 5.0080 | 4,869,112 |
+
+All runs used the official BPE-512 TinyStories data, 128-token context, seed 2026, batch size 16, 5,000 steps, AdamW, and the supplied warmup/cosine schedule. The highest learning rate reported is the peak LR. The best refined model reduced validation PPL by 38.62% relative to the baseline while using 0.68% fewer parameters. Optional model selection is based on validation PPL; no final-model test score is reported here. The baseline test score is reported above.
+
+### Reproduction commands for Problem 3
+
+Each command below uses the module and output directory from the reported run. Training refuses nonempty output directories: to reproduce after cloning a repository containing saved checkpoints, replace the `--out` path with a fresh directory (e.g. `runs/repro/exp1_lr`). Run from the repository root with the CUDA-enabled Python environment. On the RTX 4060 Laptop GPU, the installed versions were PyTorch 2.6.0+cu118 and NumPy 1.26.4.
+
+```bash
+python train.py --module model_refined --out runs/exp1_lr --device cuda:0 --lr 0.001
+python train.py --module model_refined_dropout --out runs/exp2_dropout --device cuda:0 --lr 0.0003
+python train.py --module model_refined_prenorm --out runs/exp3_prenorm --device cuda:0 --lr 0.0003
+python train.py --module model_refined_combined --out runs/exp4_combined --device cuda:0 --lr 0.0003
+python train.py --module model_refined_combined --out runs/exp5_low_lr --device cuda:0 --lr 0.00015
+python train.py --module model_refined_combined --out runs/exp6_mid_lr --device cuda:0 --lr 0.0005
+python train.py --module model_refined_combined --out runs/exp7_high_lr --device cuda:0 --lr 0.0007
+python train.py --module model_refined_combined --out runs/exp8_max_lr --device cuda:0 --lr 0.001
+python train.py --module model_refined_combined --out runs/exp9_lr_15 --device cuda:0 --lr 0.0015
+python train.py --module model_refined_combined --out runs/exp10_lr_20 --device cuda:0 --lr 0.002
+python train.py --module model_refined_prenorm --out runs/exp11_prenorm_high_lr --device cuda:0 --lr 0.001
+python train.py --module model_refined_rope --out runs/exp12_rope --device cuda:0 --lr 0.002
+python train.py --module model_refined_swiglu --out runs/exp13_swiglu --device cuda:0 --lr 0.002
+python train.py --module model_refined_heads4 --out runs/exp14_heads4 --device cuda:0 --lr 0.002
+python train.py --module model_refined_heads16 --out runs/exp15_heads16 --device cuda:0 --lr 0.002
+python train.py --module model_refined_final --out runs/exp16_final --device cuda:0 --lr 0.002
+python evaluate.py --checkpoint runs/exp16_final/best.pt --split val
+python sample.py --checkpoint runs/exp16_final/best.pt --prompt "Once upon a time"
+python sample.py --checkpoint runs/exp16_final/best.pt --prompt "Once upon a time" --temperature 0.5
+```
+
+For the baseline training command above, likewise use a fresh output directory when reproducing a saved run. The official tests passed 8/8. See the report for methods, observations, and references.
 
 ## 5. Submit
 

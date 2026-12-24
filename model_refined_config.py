@@ -10,3 +10,4 @@ class GPTConfig:
     n_head: int = 8
     n_embd: int = 256
     dropout: float = 0.1
+    pre_norm: bool = False
